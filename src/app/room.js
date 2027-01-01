@@ -34,12 +34,19 @@ export function buildRoom(data, petal) {
 
   /* ---- 3D, or still pictures where there is none */
   let running = false, last = 0, slow = 0, odd = false, broken = false;
-  const paint = () => globe?.render();
+  let proved = false;
+  const paint = () => {
+    if (!globe) return; globe.render(); if (proved || !W) return; proved = true;
+    // some phones start 3D and then draw nothing: look at the first picture, and use the stills if it is empty
+    const probe = document.createElement('canvas'), x = probe.getContext('2d', { willReadFrequently: true }); probe.width = probe.height = 24; x.drawImage(canvas, 0, 0, 24, 24);
+    const px = x.getImageData(0, 0, 24, 24).data; let full = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 40 && px[i] + px[i + 1] + px[i + 2] > 30) full++;
+    if (full < 24) useStills();
+  };
   function loop(now) {
     if (!running) return; requestAnimationFrame(loop); const dt = (now - last) / 1000; last = now; if (document.hidden) return;
     carry = Math.min(carry + dt, 0.3); if (!globe.busy && phase !== 'yes' && (odd = !odd)) return; // at rest, every second frame is plenty
     while (carry > 0.001) { const s = Math.min(carry, 0.04); globe.step(s); carry -= s; } paint(); // small steps, so a slow phone still keeps time
-    slow = dt > 0.027 ? slow + 1 : Math.max(0, slow - 0.5); if (slow > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.3); slow = 0; globe.resize(W, H, ratio); }
+    slow = dt > 0.027 ? slow + 1 : Math.max(0, slow - 0.5); if (globe && slow > 45 && ratio > 1) { ratio = Math.max(1, ratio - 0.3); slow = 0; globe.resize(W, H, ratio); }
   }
   let carry = 0;
   const run = () => { if (!globe || running || MANUAL()) return; running = true; last = performance.now(); requestAnimationFrame(loop); }, rest = () => { running = false; };

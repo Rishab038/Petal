@@ -122,6 +122,14 @@ export async function stills(browser, f) { // no 3D, and reduced motion
 }
 async function unlock2(page) { await page.click('#start'); await page.waitForSelector('.asking'); await page.fill('#guess', 'lumiere'); await page.keyboard.press('Enter'); await page.waitForFunction(() => !document.querySelector('#gate')); }
 
+/** 3D that starts but draws nothing must end in still pictures. */
+export async function blank(browser, f) {
+  const bad = [], s = site(path.join(f.dir, 'dist')), url = `http://localhost:${await listen(s)}/`, { page, context, logs } = await visit(browser, null);
+  await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { const g = get.call(this, kind, ...a); if (/webgl/.test(kind) && g) { g.drawElements = g.drawArrays = g.drawElementsInstanced = g.drawArraysInstanced = () => {}; } return g; }; });
+  await page.goto(url); await unlock(page); await page.evaluate(() => { const t = document.querySelector('.cards'); t.scrollTo({ left: t.scrollWidth, behavior: 'instant' }); }); await page.waitForFunction(() => !document.querySelector('#globe').hidden);
+  await page.waitForSelector('.stills', { state: 'attached' }).catch(() => bad.push('an empty globe stays empty')); bad.push(...real(logs)); await context.close(); s.close(); return bad;
+}
+
 /** The real clock this time: nothing is moved by hand. */
 export async function live(browser, f) {
   const bad = [], s = site(path.join(f.dir, 'dist')), url = `http://localhost:${await listen(s)}/`, { page, context, logs } = await visit(browser, url, { size: [320, 480], live: true });

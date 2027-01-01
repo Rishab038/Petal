@@ -24,7 +24,7 @@ for (const size of Object.keys(SIZES)) if (want(size)) jobs.push([`the whole pag
 if (want('honest')) jobs.push(['an honest no', () => walkIn('small', true)]);
 if (want('quick')) {
   await checks.template(); const f = await fixture('quick', HOOK), heard = await fixture('pings', HOOK + 1), on = (fn, of = f) => async () => { const b = await openBrowser(); try { return await fn(b, of, of.port); } finally { await b.close(); } };
-  jobs.unshift(['what the build refuses', checks.refuses], ['nothing private in the source', () => checks.sealed(f)], ['the question above a keyboard', on(checks.keyboard)], ['pings, one retry, ?test', on(checks.pings, heard)], ['a slow connection', on(checks.slow)], ['without 3D, with reduced motion', on(checks.stills)], ['on the real clock', on(checks.live)]);
+  jobs.unshift(['what the build refuses', checks.refuses], ['nothing private in the source', () => checks.sealed(f)], ['the question above a keyboard', on(checks.keyboard)], ['pings, one retry, ?test', on(checks.pings, heard)], ['a slow connection', on(checks.slow)], ['without 3D, with reduced motion', on(checks.stills)], ['3D that draws nothing', on(checks.blank)], ['on the real clock', on(checks.live)]);
 }
 // Two at a time: drawing 3D without a graphics card keeps a whole core busy.
 let failed = 0; const next = async () => { for (let j; (j = jobs.shift());) { const t = Date.now(); let bad; try { bad = await j[1](); } catch (e) { bad = [e.message.split('\n').slice(0, 3).join(' ')]; } if (bad.length) failed++; console.log(`${bad.length ? 'FAILED' : 'ok    '} ${j[0]} (${Math.round((Date.now() - t) / 1000)} s)${bad.map((b) => `\n         ${b}`).join('')}`); } };
