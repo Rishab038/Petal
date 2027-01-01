@@ -1,0 +1,20 @@
+{
+  "her": "TODO",
+  "him": "TODO",
+  "lock": { "question": "What’s the exact café we went to first?", "answers": ["TODO"], "hint": "" },
+  "letter": ["TODO", "TODO", "TODO", "TODO"],
+  "days": [
+    { "photo": "1.jpg", "date": "TODO", "caption": "TODO", "line": "", "clip": { "file": "1.mp3", "from": 0, "seconds": 12 } },
+    { "photo": "2.jpg", "date": "TODO", "caption": "TODO", "line": "" },
+    { "photo": "3.jpg", "date": "TODO", "caption": "TODO", "line": "" }
+  ],
+  "question": "Will you be my girlfriend?",
+  "ticket": { "what": "TODO", "place": "TODO", "date": "TODO", "time": "19:30", "note": "" },
+  "ping": "",
+  "whatsapp": "",
+  "honestNo": true,
+  "look": {
+    "her": { "skin": "#B8794E", "clothes": "#DF8C05", "hair": "braid", "glasses": false },
+    "him": { "skin": "#B8794E", "clothes": "#167A86", "hair": "short", "beard": false, "glasses": false }
+  }
+}

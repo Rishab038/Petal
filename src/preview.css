@@ -1,0 +1,8 @@
+
+/* only in the preview: mark every stand-in */
+[data-sample] { position: relative; }
+[data-sample]::before { content: 'sample'; display: inline-block; margin-right: .5em; padding: 2px 8px 0; border-radius: 4px; font: 600 13px/1.5 var(--label); letter-spacing: 0; color: #3B1526; background: #E8B65C; vertical-align: .25em; }
+b[data-sample]::before { position: absolute; left: 0; bottom: 92%; margin: 0; font-size: 13px; }
+.film[data-sample]::before { position: absolute; z-index: 2; left: 10px; top: 10px; margin: 0; content: 'sample photo'; }
+#preview-note { position: fixed; z-index: 40; left: 10px; top: 14px; max-width: min(340px, calc(100vw - 110px)); font: 500 14px/1.45 var(--label); color: #3B1526; background: #FCEFD3; border-radius: 10px; box-shadow: 0 4px 14px #0004; }
+#preview-note summary { padding: 9px 13px; cursor: pointer; } #preview-note div { padding: 0 13px 13px; max-height: 60vh; overflow: auto; } #preview-note p { margin: 0 0 8px; } #preview-note ul { margin: 0 0 8px; padding-left: 18px; } #preview-note button { min-height: 44px; margin: -6px 0 2px; text-decoration: underline; text-underline-offset: 3px; }

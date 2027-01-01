@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test/out/
+.DS_Store
+
+# Personal: the letter, the date, photos and sound. They never go to GitHub.
+/details.json
+/media/*
+!/media/.gitkeep

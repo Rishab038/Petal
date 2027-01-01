@@ -1,0 +1,27 @@
+{
+  "name": "petal-globe",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "art": "node scripts/render-art.mjs",
+    "stills": "node scripts/render-stills.mjs",
+    "music": "node scripts/make-music.mjs",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
+    "@fontsource/laila": "^6.0.0",
+    "@fontsource/rosarivo": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "heic-decode": "^2.1.0",
+    "mpg123-decoder": "^1.0.3",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0"
+  }
+}
