@@ -97,6 +97,12 @@ export class Globe {
     return true;
   }
 
+  /** Put them somewhere else, behind a cloud of petals. */
+  swap(n, power = 0.7) {
+    this.next = n; if (this.shakeT < 0.5) return; // the cloud is on its way already
+    this.mist = this.cloud || 0; this.shakeT = 0; this.petals.throwUp(this.reduced ? 0.25 : power, this.reduced ? 0.7 : 0);
+  }
+
   drag(x) { this.pullTo = clamp(x, -1, 1); }
 
   /** Where the globe sits on the canvas, in CSS pixels. */
@@ -122,9 +128,9 @@ export class Globe {
     dt = Math.min(dt, 0.05);
     this.time += dt; this.shakeT += dt; this.viewT += dt;
     const s = this.shakeT, cloudFor = this.reduced ? 1.2 : 2.3, peak = this.reduced ? 0.35 : 0.5;
-    const cloud = smooth(0, peak, s) * (1 - smooth(peak + 0.28, cloudFor, s));
+    const cloud = Math.max(smooth(0, peak, s), s < peak ? this.mist || 0 : 0) * (1 - smooth(peak + 0.28, cloudFor, s)); this.cloud = s < cloudFor ? cloud : 0; if (s > peak) this.mist = 0;
     if (this.next && s > peak + 0.06) { this.seat(this.next); this.next = null; this.onstage?.(this.stage); }
-    const u = this.shared; u.uTime.value = this.time; u.uCloud.value = s < cloudFor ? cloud : 0;
+    const u = this.shared; u.uTime.value = this.time; u.uCloud.value = this.cloud;
     if (this.dusk !== this.duskTo) this.dusk = clamp(this.dusk + dt / 3 * Math.sign(this.duskTo - this.dusk));
     if (this.plate !== this.plateTo) { this.plate = clamp(this.plate + dt / 1.5); this.foot.turnPlate(ease(this.plate)); }
     // a spring, so the globe follows her finger and rocks back

@@ -6,7 +6,7 @@ import { buildRoom } from './room.js';
 export function start(data, petal) {
   const answer = petal.memory.read().answer, smooth = petal.calm ? 'auto' : 'smooth';
   let open = false, days, room;
-  const unlock = () => { if (open) return; open = true; days.show(); room.reveal(); if (answer) room.resume(answer); };
+  const unlock = () => { if (open) return; open = true; days.show(); room.reveal(); if (answer === 'yes') room.resume(); };
   const letter = buildLetter(data, petal, {
     onEnd(go) { unlock(); if (go) days.page.scrollIntoView({ behavior: smooth, block: 'start' }); },
     onTicket: answer === 'yes' ? () => { unlock(); requestAnimationFrame(() => room.toTicket()); } : null,

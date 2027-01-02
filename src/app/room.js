@@ -2,6 +2,7 @@
 import { Globe } from '../globe/scene.js';
 import { confetti } from './confetti.js';
 import { el, later, tick } from './dom.js';
+import { shakeSense } from './shaken.js';
 import { buildTicket } from './ticket.js';
 
 const MANUAL = () => window.__petalManual;
@@ -9,8 +10,8 @@ const can3D = () => { if (new URLSearchParams(location.search).has('still')) ret
 
 export function buildRoom(data, petal) {
   const { ART, calm, memory, ping, wait } = petal, c = data.copy;
-  const canvas = el('canvas', { 'aria-hidden': 'true' }), show = el('div.show', canvas), tell = el('p.tell.out', { role: 'status', 'aria-live': 'polite' });
-  const help = el('button.leaf.soft.nudge', { type: 'button', onclick: () => shake() }, c.shake), motion = el('button.link', { type: 'button', hidden: true, onclick: askMotion }, c.motion), caption = el('div.caption', tell, el('div.row', help, motion));
+  const canvas = el('canvas', { 'aria-hidden': 'true' }), show = el('div.show', canvas), tell = el('p.tell.out', { role: 'status', 'aria-live': 'polite' }), how = el('p.how', { role: 'status', hidden: true });
+  const help = el('button.leaf.soft.nudge', { type: 'button', onclick: () => shake() }, c.shake), motion = el('button.leaf.soft.byhand', { type: 'button', hidden: true, onclick: askMotion }, c.motion), caption = el('div.caption', tell, how, el('div.row', motion, help));
   const page = el('section', { id: 'globe', hidden: true, tabindex: '0', role: 'group', 'aria-label': c.globeLabel }, el('div.sunlight', { 'aria-hidden': 'true' }), show, caption);
   document.querySelector('#page').append(page);
 
@@ -20,13 +21,13 @@ export function buildRoom(data, petal) {
   const wide = () => innerWidth >= 900;
   function place(seconds = 0) {
     if (!W) return; const safe = 56; let v;
-    if (phase === 'ask' || phase === 'rest') { // close in on the two of them; the foot always ends just above the words
+    if (phase === 'ask') { // close in on the two of them; the foot always ends just above the words
       const shelf = choice.querySelector('.shelf'), grown = shelf ? (shelf.classList.contains('in') ? 50 : 0) - shelf.offsetHeight : 0, foot = H - choice.offsetHeight - grown + parseFloat(getComputedStyle(choice).paddingTop) - 15;
       const unit = Math.min((W * 1.34) / 6.5, (foot + H * 0.09) / 7.2); v = { x: (W - 6.5 * unit) / 2, y: foot - 7.2 * unit, w: 6.5 * unit, h: 7.2 * unit, tx: wide() ? 0.2 : 0.55 }; }
     else if (phase === 'yes' || phase === 'ticket') {
       if (wide()) v = { x: W * 0.02, y: 24, w: W * 0.5, h: H - 48 };
       else { const top = after.querySelector('.good').getBoundingClientRect().bottom - page.getBoundingClientRect().top + 8; const h = phase === 'ticket' ? gapHeight() : H - top - 14; v = { x: 6, y: top, w: W - 12, h }; }
-    } else { const b = caption.offsetHeight + (wide() ? 42 : 26), t = wide() ? 24 : Math.min(safe, H * 0.08); v = { x: 8, y: t, w: W - 16, h: H - t - b }; }
+    } else { const b = caption.offsetHeight + (wide() ? 62 : 26), t = wide() ? 24 : Math.min(safe, H * 0.08); v = { x: 8, y: t, w: W - 16, h: H - t - b }; }
     globe?.frame(v, seconds); if (stills) { const k = Math.min(v.w / 6.5, v.h / 7.2), w = 6.5 * k; stills.style.cssText = `left:${v.x + (v.w - w) / 2}px;top:${v.y + v.h / 2 - 3.6 * k}px;width:${w}px;height:${7.6 * k}px;font-size:${Math.min(0.2 * k, 3 * k / (data.her.length + data.him.length + 5))}px;transition:all ${seconds}s ease`; }
   }
   const gapHeight = () => Math.round(Math.min(innerWidth * 1.08, Math.max(270, innerHeight * 0.5)));
@@ -68,58 +69,74 @@ export function buildRoom(data, petal) {
     } catch (e) { console.warn(e); useStills(); }
   }
   /* ---- shaking */
-  const captions = () => { tell.textContent = c.captions[stage - 1] || ''; tell.classList.remove('out'); };
-  function idle() { stopIdle(); help.classList.remove('in'); if (phase === 'shake') stopIdle = later(9, () => { if (phase === 'shake' && seen) help.classList.add('in'); }); }
+  /** One line under the caption that says how. It goes away with the next shake. */
+  const say = (line) => { how.textContent = line || ''; how.hidden = !line; caption.classList.toggle('first', stage === 1 && !!line); };
+  const ways = () => (!touch ? c.how.mouse : felt ? c.how.both : c.how.swipe);
+  /** The globe rocks by itself, to show that it can. */
+  const rock = () => { if (calm || down || cooling) return; globe?.drag(0.5); later(0.17, () => globe?.drag(-0.42)); later(0.36, () => { if (!down) globe?.drag(0); }); };
+  /** The figures change places behind the cloud. */
+  function move(n, power) {
+    if (globe) return globe.swap(n, power); if (!stills) return;
+    stills.classList.add('shaking'); later(0.5, () => { stage = n; still(); }); later(0.9, () => stills.classList.remove('shaking'));
+  }
+  const captions = () => { shown = performance.now(); tell.textContent = c.captions[stage - 1] || ''; tell.classList.remove('out'); };
+  function idle() { stopIdle(); help.classList.remove('in'); if (phase === 'shake') stopIdle = later(9, () => { if (phase === 'shake' && seen) { help.classList.add('in'); rock(); } }); }
   function shake(power = 1) {
-    if (!started || cooling || phase !== 'shake' || (!globe && !stills)) { if (globe && phase !== 'shake' && phase !== 'yes') globe.shake(power * 0.8); return; }
+    if (!started || cooling || phase !== 'shake' || (!globe && !stills)) { if (globe && (phase === 'ask' || phase === 'ticket')) globe.shake(power * 0.8); return; }
     if (globe && !globe.shake(power)) return;
-    cooling = true; stopIdle(); help.classList.remove('in'); tell.classList.add('out'); navigator.vibrate?.(28);
-    if (stills) { stills.classList.add('shaking'); later(0.5, () => { stage = Math.min(5, stage + 1); still(); }); later(0.9, () => stills.classList.remove('shaking')); }
+    cooling = true; stopIdle(); help.classList.remove('in'); tell.classList.add('out'); later(0.4, () => say('')); navigator.vibrate?.(28);
+    if (stills) move(Math.min(5, stage + 1));
     later(calm ? 1.1 : 2, function settle() { if (globe?.next) later(0.2, settle); else if (stage < 5) { captions(); cooling = false; idle(); } else { tell.textContent = ''; later(calm ? 0.1 : 0.9, ask); } });
   }
-  let down = null;
-  show.addEventListener('pointerdown', (e) => { if (e.button) return; down = { x: e.clientX, last: e.clientX, travel: 0 }; });
+  let down = null, shown = 0;
+  show.addEventListener('pointerdown', (e) => { if (e.button) return; down = { x: e.clientX, last: e.clientX, travel: 0, all: 0 }; });
   show.addEventListener('pointermove', (e) => {
     if (!down) return; const dx = e.clientX - down.x; if (Math.abs(dx) > 6 && !down.held) { down.held = true; try { show.setPointerCapture(e.pointerId); } catch { /* fine */ } }
-    down.travel += Math.abs(e.clientX - down.last); down.last = e.clientX; globe?.drag(dx / (W * 0.42)); idle();
+    const d = Math.abs(e.clientX - down.last); down.travel += d; down.all += d; down.last = e.clientX; globe?.drag(dx / (W * 0.42)); idle();
     if (down.travel > Math.min(150, W * 0.3)) { down.travel = 0; shake(1); }
   });
-  const up = () => { if (!down) return; if (down.travel > 34) shake(0.85); down = null; globe?.drag(0); }; show.addEventListener('pointerup', up); show.addEventListener('pointercancel', () => { down = null; globe?.drag(0); });
+  const up = () => { if (!down) return; const { travel, all } = down; down = null; globe?.drag(0); if (travel > 34) shake(0.85); else if (all < 9) { rock(); if (started && !cooling && phase === 'shake') help.classList.add('in'); } }; show.addEventListener('pointerup', up); show.addEventListener('pointercancel', () => { down = null; globe?.drag(0); });
   document.addEventListener('keydown', (e) => {
     if (!seen || phase !== 'shake' || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest?.('button, a, input') && e.key === ' ')) return;
     if (e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); globe?.drag(e.key === 'ArrowLeft' ? -0.5 : 0.5); later(0.12, () => globe?.drag(0)); shake(1); }
   });
 
   /* the real phone: iPhones ask first */
-  const peaks = []; let was = null, felt = false;
-  function feel(e) { const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; felt = motion.hidden = true; if (!seen || phase !== 'shake') return; if (was) { const d = Math.hypot(a.x - was[0], a.y - was[1], a.z - was[2]); if (d > 11) { const t = performance.now(); peaks.push(t); while (t - peaks[0] > 900) peaks.shift(); if (peaks.length >= 3) { peaks.length = 0; shake(1.1); } } } was = [a.x, a.y, a.z]; }
+  let felt = false; const sense = shakeSense();
   const M = window.DeviceMotionEvent, asks = typeof M?.requestPermission === 'function', touch = matchMedia('(pointer: coarse)').matches;
-  function askMotion() { M.requestPermission().then(() => { motion.hidden = true; }, () => { motion.hidden = true; }); }
+  function feel(e) {
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+    if (!felt) { felt = motion.hidden = true; if (how.textContent === c.how.swipe) say(ways()); }
+    const t = performance.now(), shaken = sense(a, t); if (!seen || !started || phase === 'yes') return;
+    if (!down && !calm && globe) { const x = sense.hand[0]; globe.drag(Math.abs(x) > 2.5 ? x / 20 : 0); } // it rocks along in her hand
+    if (shaken && !cooling && t - shown > 1100) shake(1.1); // long enough to read the line
+  }
+  async function askMotion() {
+    let ok = false; try { ok = await M.requestPermission() === 'granted'; } catch { /* the same as a no */ }
+    motion.hidden = true; if (phase !== 'shake') return; say(ok ? c.how.now : c.how.off);
+    if (ok) later(2, () => { if (!felt && phase === 'shake' && !how.hidden) say(c.how.off); });
+  }
   if (M && touch) addEventListener('devicemotion', feel); // stays silent on iPhones until she has said yes
 
-  /* ---- the question */
+  /* ---- the question: every No moves the two of them, and the last one is a yes */
   function ask() {
-    phase = 'ask'; stopIdle(); caption.hidden = true; let noes = 0, hide = () => {};
-    const toast = el('div.toast', c.toast), shelf = el('div.shelf', { role: 'status' }, toast), nod = (on) => { toast.classList.toggle('in', on); shelf.classList.toggle('in', on); place(0.5); }, yes = el('button.leaf.yes', { type: 'button', onclick: sayYes }, c.yes), slot = el('div.slot', { hidden: true });
-    const no = el('button.leaf.soft.no', { type: 'button', onclick: () => {
-      noes++; hide(); if (noes === 2) { toast.hidden = true; nod(false); }
-      if (noes === 1) { no.classList.add('shy'); nod(true); hide = later(3.2, () => nod(false)); }
-      else if (noes === 2) { no.classList.remove('shy'); no.classList.add('ask'); no.textContent = c.sure; pair.classList.add('long'); grow(); }
-      else if (noes === 3) { no.className = 'leaf yes'; no.textContent = c.fine; if (data.honestNo) { slot.hidden = false; slot.append(el('button.link', { type: 'button', onclick: sayNo }, c.honest)); } grow(); }
-      else sayYes();
-    } }, c.no), pair = el('div.pair', yes, no), grow = () => place(0.5);
-    choice = el('div.choice', el('h2', data.question), shelf, pair, slot); page.append(choice); place(calm ? 0 : 2); later(0.05, () => choice.classList.add('in'));
+    phase = 'ask'; stopIdle(); caption.hidden = true; let noes = 0, busy = false, hide = () => {};
+    const toast = el('div.toast'), shelf = el('div.shelf', { role: 'status' }, toast), nod = (on) => { toast.classList.toggle('in', on); shelf.classList.toggle('in', on); place(0.5); }, quip = (t) => { toast.textContent = t; nod(true); hide = later(3.4, () => nod(false)); };
+    const yes = el('button.leaf.yes', { type: 'button', onclick: sayYes }, c.yes), no = el('button.leaf.soft.no', { type: 'button', onclick: () => {
+      if (busy || phase !== 'ask') return; if (noes === 4) return sayYes(); noes++; hide();
+      if (noes === 1) { no.classList.add('shy'); quip(c.toast); move(3); } // he slides to the far end
+      else if (noes === 2) { nod(false); no.className = 'leaf soft no ask'; no.textContent = c.sure; pair.classList.add('long'); place(0.5); move(2); } // he gets up
+      else if (noes === 3) { no.className = 'leaf soft no loose'; no.textContent = c.no; pair.className = 'pair slack'; quip(c.loose); move(4); } // the button hangs by one pin, he comes back
+      else { busy = true; no.classList.add('fall'); nod(false); move(5); later(calm ? 0 : 0.5, () => { busy = false; no.className = 'leaf yes grown'; no.textContent = c.fine; pair.className = 'pair long'; place(0.5); }); }
+    } }, c.no), pair = el('div.pair', yes, no);
+    choice = el('div.choice', el('h2', data.question), shelf, pair); page.append(choice); place(calm ? 0 : 2); later(0.05, () => choice.classList.add('in'));
   }
-  async function sayNo() {
-    phase = 'rest'; memory.write({ answer: 'no' }); ping('no', c.pings.no); thank();
-  }
-  function thank() { choice?.remove(); caption.hidden = true; choice = el('div.choice.in', el('p.thanks', { role: 'status', tabindex: '-1' }, c.thanks)); page.append(choice); choice.firstChild.focus({ preventScroll: true }); phase = 'rest'; place(1.2); }
   let sent = null;
   function sayYes() { if (phase !== 'ask') return; memory.write({ answer: 'yes' }); sent = ping('yes', c.pings.yes); finale(false); }
 
   /* ---- after yes */
   function finale(now) {
-    phase = now ? 'ticket' : 'yes'; stage = 5; started = true; stopIdle(); caption.hidden = true; const news = el('p'), good = el('div.good', { role: 'status', tabindex: '-1' }, el('h2', c.good), news), ticket = buildTicket(data, petal);
+    phase = now ? 'ticket' : 'yes'; if (!now && globe && (globe.next || globe.stage) !== 5) globe.swap(5); stage = 5; started = true; stopIdle(); caption.hidden = true; const news = el('p'), good = el('div.good', { role: 'status', tabindex: '-1' }, el('h2', c.good), news), ticket = buildTicket(data, petal);
     choice?.classList.remove('in'); const old = choice; later(now ? 0 : 0.9, () => old?.remove());
     after?.remove(); after = el('div.after', good, el('div.gap', { 'aria-hidden': 'true' }), ticket); page.append(after); page.classList.add('dusk'); page.style.setProperty('--globe-h', `${gapHeight()}px`);
     const line = (ok) => { news.textContent = ok ? c.knows : c.tell; };
@@ -142,7 +159,7 @@ export function buildRoom(data, petal) {
 
   const eye = new IntersectionObserver(([e]) => {
     seen = e.isIntersecting && e.intersectionRatio > 0.02; if (!seen) { rest(); stopIdle(); return; }
-    resize(); run(); if (!started && e.intersectionRatio > 0.45) { started = true; if (phase === 'shake') { captions(); motion.hidden = !asks || felt || !touch; idle(); } } else if (started) idle();
+    resize(); run(); if (!started && e.intersectionRatio > 0.45) { started = true; if (phase === 'shake') { captions(); say(ways()); motion.hidden = !asks || felt || !touch; idle(); later(0.9, rock); } } else if (started) idle();
   }, { threshold: [0, 0.03, 0.46, 0.8] });
   new ResizeObserver(() => resize()).observe(show); new ResizeObserver(() => { if (phase === 'shake') place(started ? 0.5 : 0); }).observe(caption);
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
@@ -151,8 +168,8 @@ export function buildRoom(data, petal) {
   return {
     page, prepare,
     reveal() { if (!page.hidden) return; page.hidden = false; resize(); if (globe) { globe.step(0.03); paint(); show.classList.add('ready'); } else if (stills) place(); eye.observe(page); },
-    /** She has answered before: show how it ended. */
-    resume(answer) { if (answer === 'yes') finale(true); else if (answer === 'no') { started = true; stage = 5; phase = 'rest'; const t = () => { globe?.seat(5); if (stills) still(); thank(); }; if (globe || stills) t(); else { const id = setInterval(() => { if (globe || stills) { clearInterval(id); t(); } }, 200); } } },
+    /** She has said yes before: show how it ended. */
+    resume() { finale(true); },
     toTicket() { const t = after?.querySelector('.rise'); (t || page).scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: wide() ? 'center' : 'start' }); },
   };
 }

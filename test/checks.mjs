@@ -130,6 +130,29 @@ export async function blank(browser, f) {
   await page.waitForSelector('.stills', { state: 'attached' }).catch(() => bad.push('an empty globe stays empty')); bad.push(...real(logs)); await context.close(); s.close(); return bad;
 }
 
+/** Motion shaped like a phone's: gravity plus a hand going back and forth. */
+const wave = (page, hz, amp, seconds, rate = 60) => page.evaluate(([hz, amp, seconds, rate]) => new Promise((ok) => { const t0 = performance.now(), id = setInterval(() => { const t = (performance.now() - t0) / 1000, k = Math.sin(t * hz * 6.2832) * amp; dispatchEvent(new DeviceMotionEvent('devicemotion', { accelerationIncludingGravity: { x: k, y: 6.5 + k * 0.2, z: 7 }, interval: 1000 / rate })); if (t > seconds) { clearInterval(id); ok(); } }, 1000 / rate); }), [hz, amp, seconds, rate]);
+export async function shaking(browser, f) {
+  const bad = [], s = site(path.join(f.dir, 'dist')), url = `http://localhost:${await listen(s)}/`;
+  const toGlobe = async (permission) => {
+    const v = await visit(browser, null), { page } = v; await page.addInitScript((p) => { DeviceMotionEvent.requestPermission = async () => { window.asked = true; return p; }; }, permission); await page.goto(`${url}?still`); await unlock(page);
+    await page.evaluate(() => { const t = document.querySelector('.cards'); t.scrollTo({ left: t.scrollWidth, behavior: 'instant' }); }); await page.waitForFunction(() => !document.querySelector('#globe').hidden && document.querySelector('.stills'));
+    await page.evaluate(() => scrollTo({ top: document.querySelector('#globe').offsetTop, behavior: 'instant' })); await page.waitForFunction(() => window.petalStep(0).seen && document.querySelector('.tell').textContent); await page.waitForTimeout(1200); return v;
+  };
+  const step = (page, t) => page.evaluate((x) => window.petalStep(x), t), is = async (page, want, what) => { const g = (await step(page, 0)).stage; if (g !== want) bad.push(`${what}: stage ${g}, not ${want}`); }, how = (page) => page.textContent('.how');
+  { // an iPhone that is asked and says yes
+    const { page, context, logs } = await toGlobe('granted'); if (await page.textContent('.byhand') !== 'Shake it with my phone' || !(await page.isVisible('.byhand'))) bad.push('no button for the phone'); await shot(page, 'shake-button'); bad.push(...await audit(page));
+    await page.click('.byhand'); if (!(await page.evaluate(() => window.asked)) || await how(page) !== 'Now shake your phone.') bad.push(`after a yes: ${await how(page)}`);
+    await wave(page, 2, 4, 1.2); await step(page, 3); await is(page, 1, 'walking'); if (await how(page) !== 'Now shake your phone.') bad.push('motion arrives, the line goes');
+    await wave(page, 3, 13, 1.1); await step(page, 3); await is(page, 2, 'a soft shake'); await page.waitForTimeout(1200); await wave(page, 4.5, 22, 1, 30); await step(page, 3); await is(page, 3, 'a hard shake, 30 readings a second');
+    const box = await page.locator('.show').boundingBox(), y = box.y + 260; await page.mouse.click(200, y); await step(page, 3); await is(page, 3, 'a tap'); if (!(await page.isVisible('.nudge.in'))) bad.push('a tap shows no help');
+    const cdp = await context.newCDPSession(page), t = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); await t('touchStart', 90); for (let x = 105; x <= 300; x += 15) await t('touchMove', x); await t('touchEnd'); await step(page, 3); await is(page, 4, 'a swipe');
+    bad.push(...real(logs)); await context.close();
+  }
+  { const { page, context } = await toGlobe('denied'); await page.click('.byhand'); await page.waitForTimeout(100); if (await how(page) !== 'This phone won’t allow that. Swipe across the globe.' || await page.isVisible('.byhand')) bad.push(`after a no: ${await how(page)}`); await context.close(); }
+  s.close(); return bad;
+}
+
 /** The real clock this time: nothing is moved by hand. */
 export async function live(browser, f) {
   const bad = [], s = site(path.join(f.dir, 'dist')), url = `http://localhost:${await listen(s)}/`, { page, context, logs } = await visit(browser, url, { size: [320, 480], live: true });

@@ -82,7 +82,7 @@ export async function makePage(d, { media, preview = false, samples = [], proble
     if (day.clip) { const s = await sound(day.clip); o.clip = { file: pack(`clip-${i}`, 'audio/mpeg', s.bytes), length: s.length, bars: s.bars }; } days.push(o);
   }
   for (let n = 1; n <= 6; n++) pack(`still-${n}`, 'image/webp', await readFile(asset(`stills/${n}.webp`)));
-  const open = { her: d.her, him: d.him, letter: d.letter, days, question: d.question, ticket: { what: d.ticket.what, place: d.ticket.place, date: d.ticket.date, time: d.ticket.time, note: d.ticket.note }, whatsapp: d.whatsapp, honestNo: d.honestNo, look: d.look, copy: words, files, ...(preview ? { samples } : {}) };
+  const open = { her: d.her, him: d.him, letter: d.letter, days, question: d.question, ticket: { what: d.ticket.what, place: d.ticket.place, date: d.ticket.date, time: d.ticket.time, note: d.ticket.note }, whatsapp: d.whatsapp, look: d.look, copy: words, files, ...(preview ? { samples } : {}) };
   const json = Buffer.from(JSON.stringify(open)), head = Buffer.alloc(4); head.writeUInt32BE(json.length);
   const plain = Buffer.concat([head, json, ...blobs]), answers = spellings(d.lock.answers), sealed = await seal(plain, answers), tune = await music(media);
 

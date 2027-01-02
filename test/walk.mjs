@@ -25,8 +25,8 @@ export const audit = (page) => page.evaluate(() => {
   return bad;
 });
 
-export async function walk(browser, url, size, { honest = false, shots = true, hooks, query = '' } = {}) {
-  const [width, height, scale] = SIZES[size], name = honest ? `${size}-no` : size, dir = path.join(OUT, 'shots', name), fails = [], logs = []; await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
+export async function walk(browser, url, size, { shots = true, hooks, query = '' } = {}) {
+  const [width, height, scale] = SIZES[size], name = size, dir = path.join(OUT, 'shots', name), fails = [], logs = []; await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: size !== 'wide', isMobile: size !== 'wide' }), page = await context.newPage();
   page.setDefaultTimeout(45000);
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|GL Driver|swiftshader|parallel_shader/i.test(m.text())) logs.push(m.text()); }); page.on('pageerror', (e) => logs.push(e.message));
@@ -52,8 +52,8 @@ export async function walk(browser, url, size, { honest = false, shots = true, h
   const clip = page.locator('.clip'); await clip.scrollIntoViewIfNeeded(); await clip.click(); await rest(500); ok(!(await page.isVisible('#sound.on')) && await page.isVisible('.clip.playing'), 'a clip pauses the music'); await shot('clip'); await clip.click(); await rest(120); ok(await page.isVisible('#sound.on'), 'the music resumes');
 
   await page.waitForFunction(() => window.petalStep && window.petalStep(0).three, null, { timeout: 90000, polling: 400 });
-  await page.evaluate(() => scrollTo({ top: document.querySelector('#globe').offsetTop, behavior: 'instant' })); await rest(700); await step(0.8); await rest(650); await shot('globe-1'); is(await page.textContent('.tell'), 'Give it a shake.', 'caption 1');
-  await step(9); await rest(700); ok(await page.isVisible('.nudge.in'), 'help after nine idle seconds'); await shot('globe-help');
+  await page.evaluate(() => scrollTo({ top: document.querySelector('#globe').offsetTop, behavior: 'instant' })); await page.waitForFunction(() => document.querySelector('.tell').textContent); await rest(300); await step(0.8); await rest(800); await shot('globe-1'); is(await page.textContent('.tell'), 'Give it a shake.', 'caption 1'); is(await page.textContent('.how'), size === 'wide' ? 'Drag the globe from side to side.' : 'Swipe across the globe.', 'how to shake');
+  await step(9.2); await rest(900); ok(await page.isVisible('.nudge.in'), 'help after nine idle seconds'); await shot('globe-help');
   const captions = ['He’s noticed her. Shake it again.', 'Now he’s being very casual about it. Again.', 'Nobody’s checking the time. Once more.'];
   for (let i = 0; i < 4; i++) {
     if (i === 0) await page.click('.nudge'); else if (i === 1) await page.keyboard.press('Space'); else { await page.mouse.move(width * 0.3, height * 0.4); await page.mouse.down(); for (const x of [0.45, 0.6, 0.72]) await page.mouse.move(width * x, height * 0.4); await step(0.12); if (i === 2) await shot('drag', false); await page.mouse.up(); }
@@ -61,19 +61,19 @@ export async function walk(browser, url, size, { honest = false, shots = true, h
     if (i < 3) { is(await page.textContent('.tell'), captions[i], `caption ${i + 2}`); await shot(`globe-${i + 2}`); }
   }
   await step(2.6); await rest(1100); await shot('ask'); is(await page.textContent('.choice h2'), 'Will you be my girlfriend?', 'the question');
-  await page.click('.no'); await rest(450); await step(0.8); await rest(200); await shot('no-1'); ok(await page.isVisible('.toast.in'), 'toast'); await page.click('.no'); await step(0.8); await rest(1300); await shot('no-2'); is(await page.textContent('.no'), 'Are you sure? I already ordered your favorite food.', 'second no');
-  await page.click('.no'); await step(0.8); await rest(600); await shot('no-3'); is(await page.textContent('.pair .leaf:last-child'), 'Okay fine, Yes', 'third no');
-  if (honest) {
-    await page.click('.slot .link'); await step(1.6); await rest(700); await shot('thanks'); ok(!(await page.isVisible('.ticket')), 'no ticket after an honest no');
-  } else {
-    await page.click('.pair .leaf:last-child'); await step(0.6); await rest(200); await shot('yes-0', false); await step(1.2); await rest(1500); await shot('yes-1'); await step(1.8); await rest(1500); await shot('yes-2'); await step(2.5); await shot('yes-3'); await step(6.2); await rest(900); await step(2.2); await rest(1500); await shot('ticket'); await rest(3000);
-    await page.locator('.deeds .leaf').last().scrollIntoViewIfNeeded(); await rest(600); await shot('deeds');
-    is(await page.textContent('.good h2'), 'Good. Nobody move from this bench.', 'after yes'); is(await page.textContent('.good p'), hooks ? 'Rishab already knows. His phone just buzzed.' : 'Now go and tell Rishab.', 'line under it');
-    const links = await page.$$eval('.deeds a', (a) => a.map((x) => x.href)); ok(/calendar\.google\.com.*dates=\d{8}T193000%2F\d{8}T213000/.test(links[0]), `calendar link ${links[0]}`); ok(/maps.*Terrace/.test(links[1]), 'maps link'); ok(/wa\.me\/919876543210\?text=Yes/.test(links[2]), 'whatsapp link');
-  }
+  const no = '.pair .leaf:last-child', after = async (s, ms, label) => { await step(s); await rest(ms); await shot(label); };
+  await page.click(no); await rest(450); await after(0.8, 200, 'no-1'); ok(await page.isVisible('.toast.in'), 'toast'); is(await page.textContent('.toast'), 'Bold choice. Try again?', 'first no'); is((await step(2.2)).stage, 3, 'he slides away'); await shot('no-1-after');
+  await page.click(no); await after(0.8, 1300, 'no-2'); is(await page.textContent(no), 'Are you sure? I already ordered your favorite food.', 'second no'); is((await step(2.2)).stage, 2, 'he gets up'); await shot('no-2-after');
+  await page.click(no); await after(0.8, 1700, 'no-3'); is(await page.textContent('.toast'), 'Look, now it’s coming loose.', 'third no'); is((await step(2.2)).stage, 4, 'he comes back'); await shot('no-3-after');
+  await page.click(no); await shot('no-falls', false); await after(1, 800, 'no-4'); is(await page.textContent(no), 'Okay fine, Yes', 'fourth no'); is((await step(2.2)).stage, 5, 'they sit together again'); await rest(300); await shot('no-5');
+  ok(!(await page.locator('.choice a, .choice .link').count()), 'only yes is left');
+  await page.click(no); await step(0.6); await rest(200); await shot('yes-0', false); await step(1.2); await rest(1500); await shot('yes-1'); await step(1.8); await rest(1500); await shot('yes-2'); await step(2.5); await shot('yes-3'); await step(6.2); await rest(900); await step(2.2); await rest(1500); await shot('ticket'); await rest(3000);
+  await page.locator('.deeds .leaf').last().scrollIntoViewIfNeeded(); await rest(600); await shot('deeds');
+  is(await page.textContent('.good h2'), 'Good. Nobody move from this bench.', 'after yes'); is(await page.textContent('.good p'), hooks ? 'Rishab already knows. His phone just buzzed.' : 'Now go and tell Rishab.', 'line under it');
+  const links = await page.$$eval('.deeds a', (a) => a.map((x) => x.href)); ok(/calendar\.google\.com.*dates=\d{8}T193000%2F\d{8}T213000/.test(links[0]), `calendar link ${links[0]}`); ok(/maps.*Terrace/.test(links[1]), 'maps link'); ok(/wa\.me\/919876543210\?text=Yes/.test(links[2]), 'whatsapp link');
   // she comes back later
   await page.reload(); await page.waitForFunction(() => !document.querySelector('#gate') && document.querySelector('.card .said.in')); await rest(1600); await shot('again');
-  if (!honest) { await page.click('.again .link'); await page.waitForFunction(() => window.petalStep && window.petalStep(0).three, null, { timeout: 90000, polling: 400 }); await step(0.3); await rest(1500); await step(0.1); await shot('again-ticket'); }
+  await page.click('.again .link'); await page.waitForFunction(() => window.petalStep && window.petalStep(0).three, null, { timeout: 90000, polling: 400 }); await step(0.3); await rest(1500); await step(0.1); await shot('again-ticket');
   await rest(300); const foreign = requests.filter((r) => !r.startsWith(url) && !(hooks && r === hooks)); ok(!foreign.length, `unexpected requests: ${foreign.join(', ')}`);
   ok(!logs.length, `console: ${logs.join(' | ')}`); await context.close();
   return { name, fails };

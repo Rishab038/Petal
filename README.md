@@ -16,9 +16,36 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. It also prints one for your phone, if the phone is on the same wifi. The page reloads and keeps your place whenever you save `details.json` or change something in `media/`.
+Open the address it prints. The page reloads and keeps your place whenever you save `details.json` or change something in `media/`.
 
 Anything you haven’t filled in yet is shown with a stand-in marked “sample”. The note in the top left lists what is left, tells you the answer to type, and has “Start over”.
+
+## Try it
+
+**On your computer**
+
+1. Open `http://localhost:5173`. Make the window narrow, or press F12 and choose the phone view.
+2. Click the envelope, then type the answer shown in the note in the top left.
+3. Swipe or click through the four cards, press “Go on” and scroll down to the globe.
+4. Shake it four times: drag it sideways with the mouse, or press the space bar.
+5. Press No a few times and see what it does. Then press Yes.
+6. “Start over” in the note brings the envelope back.
+
+**On your phone, before it’s online**
+
+1. Connect the phone to the same wifi as the computer.
+2. Open the second address that `npm run dev` prints. It starts with `https://` and ends in `:5174`.
+3. The phone warns you, because your computer made the certificate itself. On an iPhone choose **Show Details**, then **visit this website**. On Android choose **Advanced**, then **Proceed**.
+4. Go through the page with the sound on. On an iPhone, turn off silent mode if you hear nothing.
+5. At the globe, shake the phone back and forth for about a second. An iPhone first needs a tap on **Shake it with my phone**, then **Allow**.
+
+If the phone can’t open the address, allow Node.js in your computer’s firewall. Guest wifi often keeps devices apart; use your home wifi or a hotspot. Shaking only works over `https`, because phones don’t report movement to other pages.
+
+If an iPhone says it won’t allow shaking, you or Safari refused it earlier. Close the tab, quit Safari and open the page again.
+
+**The real thing, online**
+
+See “Build and put it online” below. Open your link with `?test` at the end, and try it on your own phone before you send it.
 
 ## Fill in `details.json`
 
@@ -37,7 +64,6 @@ If the file isn’t there yet, the first `npm run dev` makes a blank one.
 | `ticket` | The date you’re inviting her to. `date` is written `2027-01-09`, `time` is written `19:30`. |
 | `ping` | The link that tells you she opened it. See below. May stay empty. |
 | `whatsapp` | Optional. Your full number with country code. Adds a “Tell you on WhatsApp” button to the ticket. |
-| `honestNo` | `true` offers her a kind way to say no after the third tap. I’d leave it on. |
 | `look` | Skin and clothes colours, `hair` (her: `braid`, `open`, `short`; him: `short`, `curly`), `beard`, `glasses`. |
 
 Photos can be JPG, PNG, WebP or HEIC from an iPhone. They are made smaller, and their location and camera details are removed. Clips should be `.mp3`; other kinds work if `ffmpeg` is installed.

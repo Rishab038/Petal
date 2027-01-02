@@ -12,7 +12,6 @@
   "ticket": { "what": "TODO", "place": "TODO", "date": "TODO", "time": "19:30", "note": "" },
   "ping": "",
   "whatsapp": "",
-  "honestNo": true,
   "look": {
     "her": { "skin": "#B8794E", "clothes": "#DF8C05", "hair": "braid", "glasses": false },
     "him": { "skin": "#B8794E", "clothes": "#167A86", "hair": "short", "beard": false, "glasses": false }

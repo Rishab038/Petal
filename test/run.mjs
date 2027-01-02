@@ -1,6 +1,6 @@
 // npm test            everything, a few minutes
 // npm test -- quick   only the quick checks
-// npm test -- phone   one screen size: phone, bars, small, wide or honest
+// npm test -- phone   one screen size: phone, bars, small or wide
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { openBrowser } from '../scripts/lib/browser.mjs';
@@ -14,17 +14,16 @@ const only = process.argv.slice(2), want = (...names) => !only.length || names.s
 async function fixture(name, port) { const f = await makeFixture(name, () => {}, `http://localhost:${port}/hook`), r = spawnSync('node', ['scripts/build.mjs', ...f.args], { cwd: ROOT, encoding: 'utf8' }); if (r.status) throw new Error(r.stderr); return { ...f, port }; }
 
 const jobs = []; let fixtures = 0;
-async function walkIn(size, honest) {
+async function walkIn(size) {
   const f = await fixture(`walk-${++fixtures}`, HOOK + 10 + fixtures), s = site(path.join(f.dir, 'dist')), h = webhook(), url = `http://localhost:${await listen(s)}/`; await listen(h.server, f.port);
   const browser = await openBrowser(); try {
-    const { fails } = await walk(browser, url, size, { honest, hooks: `http://localhost:${f.port}/hook` }), got = h.got.map((g) => g.event).join(); if (got !== (honest ? 'opened,no' : 'opened,yes')) fails.push(`the webhook got: ${got}`); return fails;
+    const { fails } = await walk(browser, url, size, { hooks: `http://localhost:${f.port}/hook` }), got = h.got.map((g) => g.event).join(); if (got !== 'opened,yes') fails.push(`the webhook got: ${got}`); return fails;
   } finally { await browser.close(); s.close(); h.server.close(); }
 }
-for (const size of Object.keys(SIZES)) if (want(size)) jobs.push([`the whole page at ${SIZES[size].slice(0, 2).join('×')}`, () => walkIn(size, false)]);
-if (want('honest')) jobs.push(['an honest no', () => walkIn('small', true)]);
+for (const size of Object.keys(SIZES)) if (want(size)) jobs.push([`the whole page at ${SIZES[size].slice(0, 2).join('×')}`, () => walkIn(size)]);
 if (want('quick')) {
   await checks.template(); const f = await fixture('quick', HOOK), heard = await fixture('pings', HOOK + 1), on = (fn, of = f) => async () => { const b = await openBrowser(); try { return await fn(b, of, of.port); } finally { await b.close(); } };
-  jobs.unshift(['what the build refuses', checks.refuses], ['nothing private in the source', () => checks.sealed(f)], ['the question above a keyboard', on(checks.keyboard)], ['pings, one retry, ?test', on(checks.pings, heard)], ['a slow connection', on(checks.slow)], ['without 3D, with reduced motion', on(checks.stills)], ['3D that draws nothing', on(checks.blank)], ['on the real clock', on(checks.live)]);
+  jobs.unshift(['what the build refuses', checks.refuses], ['nothing private in the source', () => checks.sealed(f)], ['the question above a keyboard', on(checks.keyboard)], ['pings, one retry, ?test', on(checks.pings, heard)], ['a slow connection', on(checks.slow)], ['without 3D, with reduced motion', on(checks.stills)], ['3D that draws nothing', on(checks.blank)], ['shaking the phone, swiping, tapping', on(checks.shaking)], ['on the real clock', on(checks.live)]);
 }
 // Two at a time: drawing 3D without a graphics card keeps a whole core busy.
 let failed = 0; const next = async () => { for (let j; (j = jobs.shift());) { const t = Date.now(); let bad; try { bad = await j[1](); } catch (e) { bad = [e.message.split('\n').slice(0, 3).join(' ')]; } if (bad.length) failed++; console.log(`${bad.length ? 'FAILED' : 'ok    '} ${j[0]} (${Math.round((Date.now() - t) / 1000)} s)${bad.map((b) => `\n         ${b}`).join('')}`); } };
