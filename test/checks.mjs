@@ -42,7 +42,7 @@ export async function refuses() {
   for (const f of ['her is still TODO', 'lock.answers[0] is still TODO', 'days[0].photo', 'days[0].date', 'days[2].caption', 'days[0].clip.file', 'ticket.place', 'ticket.date']) if (!run.stderr.includes(f)) bad.push(`the build doesn’t name ${f}`); if (run.status !== 1) bad.push('the build accepts TODO');
   const base = await makeFixture('refuse'), good = JSON.parse(await readFile(path.join(base.dir, 'details.json'), 'utf8')), media = path.join(base.dir, 'media');
   const cases = {
-    'nothing wrong': [() => {}, null], 'ping uses ntfy.sh': [(d) => { d.ping = 'https://ntfy.sh/x'; }, 'ping uses ntfy.sh'], 'ping http': [(d) => { d.ping = 'http://a.example/x'; }, 'ping isn’t a full'], 'two photos': [(d) => { d.days.pop(); }, 'days has 2 photos'], 'six photos': [(d) => { d.days.push(...d.days); }, 'days has 6 photos'],
+    'nothing wrong': [() => {}, null], 'ping uses ntfy.sh': [(d) => { d.ping = 'https://ntfy.sh/x'; }, 'ping uses ntfy.sh'], 'ping http': [(d) => { d.ping = 'http://a.example/x'; }, 'ping isn’t a full'], 'no photos': [(d) => { d.days = []; }, null], 'two photos': [(d) => { d.days.pop(); }, 'days has 2 photos'], 'six photos': [(d) => { d.days.push(...d.days); }, 'days has 6 photos'],
     'odd date': [(d) => { d.days[1].date = '14/3/2026'; }, 'days[1].date is “14/3/2026”'], 'no such day': [(d) => { d.days[1].date = '2026-02-30'; }, 'days[1].date'], 'future photo': [(d) => { d.days[2].date = '2099-01-01'; }, 'in the future'], 'past date': [(d) => { d.ticket.date = '2020-01-01'; }, 'ticket.date (2020-01-01) has already passed'], 'odd time': [(d) => { d.ticket.time = '7pm'; }, 'ticket.time'],
     'missing photo': [(d) => { d.days[0].photo = 'nope.jpg'; }, 'days[0].photo points to media/nope.jpg'], 'empty answer': [(d) => { d.lock.answers = ['the cafe', '!!']; }, 'lock.answers[1]'], 'local number': [(d) => { d.whatsapp = '098765 43210'; }, 'whatsapp'], 'hair': [(d) => { d.look.him.hair = 'braid'; }, 'look.him.hair'], 'colour': [(d) => { d.look.her.skin = 'brown'; }, 'look.her.skin'], 'other case': [(d) => { d.days[0].photo = '1.JPEG'; }, null],
   };
@@ -127,6 +127,7 @@ export async function blank(browser, f) {
   const bad = [], s = site(path.join(f.dir, 'dist')), url = `http://localhost:${await listen(s)}/`, { page, context, logs } = await visit(browser, null);
   await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { const g = get.call(this, kind, ...a); if (/webgl/.test(kind) && g) { g.drawElements = g.drawArrays = g.drawElementsInstanced = g.drawArraysInstanced = () => {}; } return g; }; });
   await page.goto(url); await unlock(page); await page.evaluate(() => { const t = document.querySelector('.cards'); t.scrollTo({ left: t.scrollWidth, behavior: 'instant' }); }); await page.waitForFunction(() => !document.querySelector('#globe').hidden);
+  await page.evaluate(() => scrollTo({ top: document.querySelector('#globe').offsetTop, behavior: 'instant' }));
   await page.waitForSelector('.stills', { state: 'attached' }).catch(() => bad.push('an empty globe stays empty')); bad.push(...real(logs)); await context.close(); s.close(); return bad;
 }
 
@@ -165,4 +166,4 @@ export async function live(browser, f) {
   await page.keyboard.press('Space'); await page.waitForSelector('.choice.in'); await page.waitForTimeout(1200); await shot(page, 'live-ask'); bad.push(...await audit(page)); await page.click('.yes'); await page.waitForSelector('.rise.in', { timeout: 40000 }); await page.waitForTimeout(1500); await shot(page, 'live-ticket');
   bad.push(...real(logs)); await context.close(); s.close(); return bad;
 }
-export const template = async () => { await mkdir(path.join(OUT, 'nothing'), { recursive: true }); const d = await readDetails(path.join(ROOT, 'details.example.json')); await writeFile(path.join(OUT, 'template.json'), JSON.stringify(d)); };
+export const template = async () => { await mkdir(path.join(OUT, 'nothing'), { recursive: true }); const d = await readDetails(path.join(ROOT, 'details.example.json')), todo = { date: 'TODO', caption: 'TODO', line: '' }; d.days = [{ photo: '1.jpg', ...todo, clip: { file: '1.mp3', from: 0, seconds: 12 } }, { photo: '2.jpg', ...todo }, { photo: '3.jpg', ...todo }]; await writeFile(path.join(OUT, 'template.json'), JSON.stringify(d)); };

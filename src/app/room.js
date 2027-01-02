@@ -31,7 +31,9 @@ export function buildRoom(data, petal) {
     globe?.frame(v, seconds); if (stills) { const k = Math.min(v.w / 6.5, v.h / 7.2), w = 6.5 * k; stills.style.cssText = `left:${v.x + (v.w - w) / 2}px;top:${v.y + v.h / 2 - 3.6 * k}px;width:${w}px;height:${7.6 * k}px;font-size:${Math.min(0.2 * k, 3 * k / (data.her.length + data.him.length + 5))}px;transition:all ${seconds}s ease`; }
   }
   const gapHeight = () => Math.round(Math.min(innerWidth * 1.08, Math.max(270, innerHeight * 0.5)));
-  function resize() { const w = show.clientWidth, h = show.clientHeight; if (!w || (w === W && h === H)) return; W = w; H = h; page.style.setProperty('--globe-h', `${gapHeight()}px`); globe?.resize(W, H, ratio); place(); if (!running) paint(); }
+  function resize() { const w = show.clientWidth, h = show.clientHeight; if (!w || (w === W && h === H)) return; W = w; H = h; page.style.setProperty('--globe-h', `${gapHeight()}px`); globe?.resize(W, H, ratio); place(); if (!running && show.classList.contains('ready')) paint(); }
+  /** The first 3D picture takes a moment, so it waits until nothing else is moving, or until she gets here. */
+  function first() { if (!globe || page.hidden || show.classList.contains('ready')) return; resize(); globe.step(0.03); show.classList.add('ready'); paint(); }
 
   /* ---- 3D, or still pictures where there is none */
   let running = false, last = 0, slow = 0, odd = false, broken = false;
@@ -65,7 +67,7 @@ export function buildRoom(data, petal) {
       canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); useStills(); });
       await g.build(() => (MANUAL() ? Promise.resolve() : new Promise((ok) => setTimeout(ok, 24)))); if (broken) return;
       globe = g; g.onstage = (n) => { stage = n; }; ratio = Math.min(2, devicePixelRatio || 1); W = 0;
-      if (phase === 'ticket') settled(); else if (!page.hidden) { resize(); g.step(0.03); paint(); show.classList.add('ready'); if (seen) run(); }
+      if (phase === 'ticket') settled(); else if (seen) { first(); run(); } else if (!page.hidden) later(3, first);
     } catch (e) { console.warn(e); useStills(); }
   }
   /* ---- shaking */
@@ -159,7 +161,7 @@ export function buildRoom(data, petal) {
 
   const eye = new IntersectionObserver(([e]) => {
     seen = e.isIntersecting && e.intersectionRatio > 0.02; if (!seen) { rest(); stopIdle(); return; }
-    resize(); run(); if (!started && e.intersectionRatio > 0.45) { started = true; if (phase === 'shake') { captions(); say(ways()); motion.hidden = !asks || felt || !touch; idle(); later(0.9, rock); } } else if (started) idle();
+    resize(); first(); run(); if (!started && e.intersectionRatio > 0.45) { started = true; if (phase === 'shake') { captions(); say(ways()); motion.hidden = !asks || felt || !touch; idle(); later(0.9, rock); } } else if (started) idle();
   }, { threshold: [0, 0.03, 0.46, 0.8] });
   new ResizeObserver(() => resize()).observe(show); new ResizeObserver(() => { if (phase === 'shake') place(started ? 0.5 : 0); }).observe(caption);
   document.addEventListener('visibilitychange', () => { last = performance.now(); });
@@ -167,7 +169,8 @@ export function buildRoom(data, petal) {
 
   return {
     page, prepare,
-    reveal() { if (!page.hidden) return; page.hidden = false; resize(); if (globe) { globe.step(0.03); paint(); show.classList.add('ready'); } else if (stills) place(); eye.observe(page); },
+    reveal() { if (!page.hidden) return; page.hidden = false; resize(); if (stills) place(); later(3, first); eye.observe(page); },
+    first,
     /** She has said yes before: show how it ended. */
     resume() { finale(true); },
     toTicket() { const t = after?.querySelector('.rise'); (t || page).scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: wide() ? 'center' : 'start' }); },

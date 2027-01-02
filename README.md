@@ -57,7 +57,7 @@ If the file isn’t there yet, the first `npm run dev` makes a blank one.
 | `lock.question`, `lock.answers` | The question and every answer you accept. Case, accents, spaces, punctuation and words like “the”, “our” or “café” don’t matter, so “Café Lumière” also accepts “lumiere”. Add other names she might use as extra answers. |
 | `lock.hint` | Optional. Shown after her second wrong try. Anyone can read it in the page’s source, so don’t give the answer away. |
 | `letter` | One text per card. Four short ones work best. |
-| `days` | 3 to 5 photos. `photo` is a file in `media/`, `date` is written `2026-03-14`, `caption` is yours. They are put in date order for you. Day 1 is the first photo’s date. |
+| `days` | Optional. Leave it as `[]` and the letter leads straight to the globe. Otherwise 3 to 5 photos, each like `{ "photo": "1.jpg", "date": "2026-03-14", "caption": "…" }`. `photo` is a file in `media/`, `date` is written `2026-03-14`, `caption` is yours. They are put in date order for you. Day 1 is the first photo’s date. |
 | `days[].line` | Optional. A lyric or a sentence you type yourself. |
 | `days[].clip` | Optional. A sound from `media/`, starting `from` that second, for up to 15 `seconds`. Delete the whole `clip` part if you don’t want one. |
 | `question` | The question under the globe. |

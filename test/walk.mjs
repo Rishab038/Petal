@@ -25,8 +25,8 @@ export const audit = (page) => page.evaluate(() => {
   return bad;
 });
 
-export async function walk(browser, url, size, { shots = true, hooks, query = '' } = {}) {
-  const [width, height, scale] = SIZES[size], name = size, dir = path.join(OUT, 'shots', name), fails = [], logs = []; await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
+export async function walk(browser, url, size, { photos = true, shots = true, hooks, query = '' } = {}) {
+  const [width, height, scale] = SIZES[size], name = photos ? `${size}-photos` : size, dir = path.join(OUT, 'shots', name), fails = [], logs = []; await rm(dir, { recursive: true, force: true }); await mkdir(dir, { recursive: true });
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, hasTouch: size !== 'wide', isMobile: size !== 'wide' }), page = await context.newPage();
   page.setDefaultTimeout(45000);
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|GL Driver|swiftshader|parallel_shader/i.test(m.text())) logs.push(m.text()); }); page.on('pageerror', (e) => logs.push(e.message));
@@ -36,20 +36,24 @@ export async function walk(browser, url, size, { shots = true, hooks, query = ''
   const shot = async (label, check = true) => { n++; if (shots) await page.screenshot({ path: path.join(dir, `${String(n).padStart(2, '0')}-${label}.png`) }); if (check) for (const b of await audit(page)) fails.push(`${label}: ${b}`); };
   const step = (s) => page.evaluate((t) => window.petalStep(t), s), says = () => page.textContent('#says'), rest = (ms) => page.waitForTimeout(ms);
 
+  const spoken = async (i) => ok(await page.evaluate((k) => [...document.querySelectorAll('.card')[k].querySelectorAll('.said')].every((s) => +getComputedStyle(s).opacity > 0.95), i - 1), `the text of card ${i} is there`);
+
   await page.goto(url + query); await rest(250); is(await page.title(), 'For Anaya', 'title'); await shot('gate');
   await page.mouse.click(width / 2, height * 0.8); await page.waitForSelector('.asking'); await rest(650); await shot('question'); ok(await page.isVisible('#sound.on'), 'music pill shows after the first tap');
   const tries = ['Blue Door', 'the cafe', 'Lumi', 'nope'], answers = ['Hmm, not that one.', 'Close, maybe. Not quite. The one with the crooked blue door.', 'Nope. Think of us.', 'Stuck? Message Rishab for a clue.'];
   for (let i = 0; i < 4; i++) { await page.fill('#guess', tries[i]); await page.click('#send'); await page.waitForFunction((t) => document.querySelector('#says').textContent === t, answers[i]).catch(async () => is(await says(), answers[i], `wrong answer ${i + 1}`)); if (i === 1 || i === 3) { await rest(650); await shot(`wrong-${i + 1}`); } }
   await page.fill('#guess', '  our lumiere, CAFE and sons!'); await page.keyboard.press('Enter'); await page.waitForFunction(() => window.petalOpen);
   for (const k of [0.06, 0.13, 0.22, 0.32, 0.42, 0.52, 0.62, 0.7, 0.78, 0.88, 0.96, 1]) { await page.evaluate((v) => window.petalOpen(v), k); await shot(`open-${Math.round(k * 100)}`, false); }
-  await page.evaluate(() => window.petalOpened()); await page.waitForFunction(() => !document.querySelector('#gate')); await rest(4200); await shot('letter-1');
-  ok(!(await page.isVisible('#days')), 'the rest is locked at first');
-  for (let i = 2; i <= 4; i++) { if (i === 3) await page.keyboard.press('ArrowRight'); else await page.click('.turner .leaf'); await rest(i === 2 ? 4200 : 3600); await shot(`letter-${i}`); }
-  is(await page.textContent('.turner .leaf'), 'Go on', 'last button'); ok(await page.isVisible('#days'), 'the rest unlocks on the last card');
-  await page.click('.turner .leaf'); await rest(1300); await shot('days-top');
-  const days = await page.locator('.day').count(); for (let i = 0; i < days; i++) { await page.evaluate((k) => { const r = document.querySelectorAll('.day')[k].getBoundingClientRect(); scrollTo({ top: scrollY + r.top - Math.max(60, (innerHeight - r.height) / 2), behavior: 'instant' }); }, i); await rest(i === 0 ? 1500 : 4300); await shot(`day-${i + 1}`); if (i === 0) { await rest(2900); await shot('day-1-developed'); } }
-  is(await page.textContent('.count'), 'Day 142', 'last count'); is(await page.textContent('.blank ~ .date'), 'Today, day 142', 'today');
-  const clip = page.locator('.clip'); await clip.scrollIntoViewIfNeeded(); await clip.click(); await rest(500); ok(!(await page.isVisible('#sound.on')) && await page.isVisible('.clip.playing'), 'a clip pauses the music'); await shot('clip'); await clip.click(); await rest(120); ok(await page.isVisible('#sound.on'), 'the music resumes');
+  await page.evaluate(() => window.petalOpened()); await page.waitForFunction(() => !document.querySelector('#gate')); await rest(4200); await spoken(1); await shot('letter-1');
+  ok(!(await page.isVisible('#days, #path')), 'the rest is locked at first');
+  for (let i = 2; i <= 4; i++) { if (i === 3) await page.keyboard.press('ArrowRight'); else await page.click('.turner .leaf'); await rest(i === 2 ? 4200 : 3600); await spoken(i); await shot(`letter-${i}`); }
+  is(await page.textContent('.turner .leaf'), 'Go on', 'last button'); ok(await page.isVisible(photos ? '#days' : '#path'), 'the rest unlocks on the last card');
+  if (photos) {
+    await page.click('.turner .leaf'); await rest(1300); await shot('days-top');
+    const days = await page.locator('.day').count(); for (let i = 0; i < days; i++) { await page.evaluate((k) => { const r = document.querySelectorAll('.day')[k].getBoundingClientRect(); scrollTo({ top: scrollY + r.top - Math.max(60, (innerHeight - r.height) / 2), behavior: 'instant' }); }, i); await rest(i === 0 ? 1500 : 4300); await shot(`day-${i + 1}`); if (i === 0) { await rest(2900); await shot('day-1-developed'); } }
+    is(await page.textContent('.count'), 'Day 142', 'last count'); is(await page.textContent('.blank ~ .date'), 'Today, day 142', 'today');
+    const clip = page.locator('.clip'); await clip.scrollIntoViewIfNeeded(); await clip.click(); await rest(500); ok(!(await page.isVisible('#sound.on')) && await page.isVisible('.clip.playing'), 'a clip pauses the music'); await shot('clip'); await clip.click(); await rest(120); ok(await page.isVisible('#sound.on'), 'the music resumes');
+  } else { ok(!(await page.locator('#days').count()), 'no photo section'); await page.click('.turner .leaf'); await rest(1500); ok(await page.evaluate(() => Math.abs(document.querySelector('#globe').getBoundingClientRect().top) < 3), 'Go on leads to the globe'); await page.evaluate(() => scrollTo({ top: document.querySelector('#path').offsetTop - innerHeight * 0.4, behavior: 'instant' })); await rest(500); await shot('path'); }
 
   await page.waitForFunction(() => window.petalStep && window.petalStep(0).three, null, { timeout: 90000, polling: 400 });
   await page.evaluate(() => scrollTo({ top: document.querySelector('#globe').offsetTop, behavior: 'instant' })); await page.waitForFunction(() => document.querySelector('.tell').textContent); await rest(300); await step(0.8); await rest(800); await shot('globe-1'); is(await page.textContent('.tell'), 'Give it a shake.', 'caption 1'); is(await page.textContent('.how'), size === 'wide' ? 'Drag the globe from side to side.' : 'Swipe across the globe.', 'how to shake');

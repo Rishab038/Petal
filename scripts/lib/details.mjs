@@ -52,7 +52,7 @@ export async function check(raw, media, sampleDir) {
   text(d, 'question', 'question', 'Will you be my girlfriend?');
 
   const captions = ['The first evening neither of us checked the time', 'You laughed at the lamp post. I still don’t know why', 'We missed the last bus and walked instead', 'Rain, one umbrella, no complaints', 'You fell asleep before the good part'], gone = [141, 96, 38, 24, 9];
-  if (d.days.length < 3 || d.days.length > 5) { need('days', `has ${d.days.length} photos. It needs 3 to 5.`); while (d.days.length < 3) d.days.push({ photo: 'TODO', date: 'TODO', caption: 'TODO', line: '' }); d.days = d.days.slice(0, 5); }
+  if (d.days.length && (d.days.length < 3 || d.days.length > 5)) { need('days', `has ${d.days.length} photo${d.days.length > 1 ? 's' : ''}. It needs 3 to 5, or none: "days": [].`); while (d.days.length < 3) d.days.push({ photo: 'TODO', date: 'TODO', caption: 'TODO', line: '' }); d.days = d.days.slice(0, 5); }
   for (const [i, day] of d.days.entries()) {
     const f = `days[${i}]`; text(day, 'caption', `${f}.caption`, captions[i]); text(day, 'line', `${f}.line`, '', true);
     if (todo(day.date) || blank(day.date)) { need(`${f}.date`, 'is still TODO.'); day.date = ago(gone[i]); samples.push(`${f}.date`); } else if (!realDate(day.date)) { need(`${f}.date`, `is “${day.date}”. Write it as year-month-day, like 2026-03-14.`); day.date = ago(gone[i]); samples.push(`${f}.date`); } else if (day.date > now) need(`${f}.date`, `(${day.date}) is in the future.`);

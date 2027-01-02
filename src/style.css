@@ -135,6 +135,11 @@ html.gated #letter:empty { display: none; }
   .day { width: 50%; padding: 0 92px 0 24px; margin-bottom: 40px; } .day:nth-child(even) { margin-left: 50%; padding: 0 24px 0 92px; } .day:nth-child(odd) { display: flex; flex-direction: column; align-items: flex-end; text-align: right; } .day .print { width: min(100%, 400px); }
 }
 
+#path { position: relative; height: clamp(230px, 46vh, 420px); background: linear-gradient(var(--cream), #F9E0D9 55%, var(--room-1)); overflow: hidden; }
+#path::before { content: ''; position: absolute; inset: 0; background: var(--grain) 0 0/128px; -webkit-mask: linear-gradient(#000 20%, transparent); mask: linear-gradient(#000 20%, transparent); }
+#path img { position: absolute; filter: drop-shadow(0 3px 3px #7a30483d); }
+#path img:nth-child(1) { left: 62%; top: 6%; width: 22px; transform: rotate(-20deg); } #path img:nth-child(2) { left: 38%; top: 19%; width: 17px; transform: rotate(70deg); } #path img:nth-child(3) { left: 57%; top: 33%; width: 26px; transform: rotate(150deg); } #path img:nth-child(4) { left: 30%; top: 47%; width: 20px; transform: rotate(35deg); } #path img:nth-child(5) { left: 66%; top: 58%; width: 16px; transform: rotate(-70deg); } #path img:nth-child(6) { left: 44%; top: 71%; width: 28px; transform: rotate(110deg); } #path img:nth-child(7) { left: 58%; top: 88%; width: 19px; transform: rotate(10deg); }
+
 /* ---------------------------------------------------------------- globe */
 #globe { position: relative; min-height: 100vh; min-height: 100svh; background: linear-gradient(var(--room-1), #F6CDCB 52%, var(--room-2)); overflow: hidden; outline: none; }
 #globe::before { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--dusk-1), var(--dusk-2) 62%, var(--dusk-3)); opacity: 0; transition: opacity 3.200s ease; }

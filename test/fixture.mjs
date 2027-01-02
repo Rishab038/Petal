@@ -19,7 +19,7 @@ export async function makeFixture(name, change = () => {}, ping = '') {
   Object.assign(d, { her: 'Anaya', him: 'Rishab', ping, whatsapp: '+91 98765 43210' });
   Object.assign(d.lock, { answers: ['Café Lumière & Sons', 'Lumiere'], hint: 'The one with the crooked blue door.' });
   const days = [[-141, 'The first evening neither of us checked the time', 'A line he typed himself, word by word.'], [-96, 'You laughed at the lamp post', ''], [-38, 'We missed the last bus and walked instead', 'Two tired feet and one long road.']];
-  d.days.forEach((x, i) => { x.date = shift(days[i][0]); x.caption = days[i][1]; x.line = days[i][2]; });
+  d.days = days.map(([n, caption, line], i) => ({ photo: `${i + 1}.jpg`, date: shift(n), caption, line, ...(i ? {} : { clip: { file: '1.mp3', from: 0, seconds: 12 } }) }));
   Object.assign(d.ticket, { what: 'Dinner, just us', place: 'Terrace Kitchen, 4 Hill Road', date: shift(8), note: 'Wear the green scarf.' });
   change(d); await writeFile(path.join(dir, 'details.json'), JSON.stringify(d, null, 2));
   return { dir, details: d, args: ['--details', path.join(dir, 'details.json'), '--media', path.join(dir, 'media'), '--out', path.join(dir, 'dist')] };
