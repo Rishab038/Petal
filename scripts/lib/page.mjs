@@ -57,7 +57,7 @@ async function code(entry, { preview, globalName }) {
   return r.outputFiles[0].text.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
 }
 
-async function seal(plain, answers) {
+async function seal(plain, answers, any) {
   const c = webcrypto.subtle, key = randomBytes(32), iv = randomBytes(12), salt = randomBytes(16);
   const body = Buffer.concat([iv, Buffer.from(await c.encrypt({ name: 'AES-GCM', iv }, await c.importKey('raw', key, 'AES-GCM', false, ['encrypt']), plain))]);
   const keys = [];
@@ -65,7 +65,7 @@ async function seal(plain, answers) {
     const base = await c.importKey('raw', Buffer.from(word), 'PBKDF2', false, ['deriveKey']), wrap = await c.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ROUNDS }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']), n = randomBytes(12);
     keys.push({ iv: b64(n), key: b64(await c.encrypt({ name: 'AES-GCM', iv: n }, wrap, key)) });
   }
-  return { body: b64(body), lock: { salt: b64(salt), rounds: ROUNDS, keys } };
+  return { body: b64(body), lock: { salt: b64(salt), rounds: ROUNDS, keys, ...(any ? { open: b64(key) } : {}) } }; // any answer opens it, so the key has to come along
 }
 
 /** Accepted spellings, tidied; “and” and “&” count as the same thing. */
@@ -84,14 +84,14 @@ export async function makePage(d, { media, preview = false, samples = [], proble
   for (let n = 1; n <= 6; n++) pack(`still-${n}`, 'image/webp', await readFile(asset(`stills/${n}.webp`)));
   const open = { her: d.her, him: d.him, letter: d.letter, days, question: d.question, ticket: { what: d.ticket.what, place: d.ticket.place, date: d.ticket.date, time: d.ticket.time, note: d.ticket.note }, whatsapp: d.whatsapp, look: d.look, copy: words, files, ...(preview ? { samples } : {}) };
   const json = Buffer.from(JSON.stringify(open)), head = Buffer.alloc(4); head.writeUInt32BE(json.length);
-  const plain = Buffer.concat([head, json, ...blobs]), answers = spellings(d.lock.answers), sealed = await seal(plain, answers), tune = await music(media);
+  const plain = Buffer.concat([head, json, ...blobs]), answers = spellings(d.lock.answers), sealed = await seal(plain, answers, d.lock.any), tune = await music(media);
 
   const art = { grain: b64(await noise()) }; for (const n of ['seal', 'blossom-1', 'blossom-2', 'blossom-3', 'bud', 'petal-1', 'petal-2', 'petal-3', 'liner']) art[n] = b64(await readFile(asset(`art/${n}.webp`)));
   const setup = { her: d.her, him: d.him, hint: d.lock.hint, ping: d.ping, lock: sealed.lock, art, ...(preview ? { preview: { answers } } : {}) };
   const letters = `${JSON.stringify({ ...open, files: 0 })}${d.lock.question}${d.lock.hint}0123456789 abcxyzABCXYZ.,’“”`;
   const css = (await esbuild.transform(await readFile(src('style.css'), 'utf8'), { loader: 'css', minify: !preview, target: ['safari15', 'chrome100'] })).code;
   const fill = {
-    her: esc(d.her), him: esc(d.him), ask: esc(d.lock.question), css: (await fonts(letters)) + css + (preview ? await readFile(src('preview.css'), 'utf8') : ''),
+    her: esc(d.her), him: esc(d.him), ask: esc(d.lock.question), only: d.lock.any ? 'Only you can answer this' : 'Only you would know this', css: (await fonts(letters)) + css + (preview ? await readFile(src('preview.css'), 'utf8') : ''),
     icon: `data:image/png;base64,${b64(await sharp(asset('art/blossom-1.webp')).resize(64).png({ compressionLevel: 9, palette: true }).toBuffer())}`,
     gate: `window.PETAL=${inline(setup)};${await code('gate/gate.js', { preview })}`, music: b64(tune.bytes), app: await code('app/main.js', { preview, globalName: 'PetalApp' }), sealed: sealed.body,
     sampleHer: preview && samples.includes('her') ? ' data-sample' : '', sampleAsk: '', preview: preview ? previewPanel(d, problems, tune.own) + `<script type="text/plain" id="plain">${b64(plain)}</script>` : '',
@@ -100,4 +100,4 @@ export async function makePage(d, { media, preview = false, samples = [], proble
   return { html, secrets: { details: open, answers }, ownMusic: tune.own, bytes: Buffer.byteLength(html), id: createHash('sha1').update(html).digest('hex') };
 }
 
-const previewPanel = (d, problems, own) => `<details id="preview-note"><summary>Preview${problems.length ? `: ${problems.length} to fill in` : ', all filled in'}</summary><div><p>In this preview, the answer is <b>${esc(d.lock.answers[0])}</b>.</p><button type="button" onclick="localStorage.removeItem('petal');localStorage.removeItem('petal-test');location.reload()">Start over</button>${problems.length ? `<p>Still to do in details.json:</p><ul>${problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}<p>Music: ${own ? 'your music.mp3' : 'the built-in loop'}.</p></div></details><script>new EventSource('/changes').onmessage=()=>{sessionStorage.petalAt=scrollY;location.reload()}</script>\n`;
+const previewPanel = (d, problems, own) => `<details id="preview-note"><summary>Preview${problems.length ? `: ${problems.length} to fill in` : ', all filled in'}</summary><div><p>${d.lock.any ? 'Any answer opens it.' : `In this preview, the answer is <b>${esc(d.lock.answers[0])}</b>.`}</p><button type="button" onclick="localStorage.removeItem('petal');localStorage.removeItem('petal-test');location.reload()">Start over</button>${problems.length ? `<p>Still to do in details.json:</p><ul>${problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}<p>Music: ${own ? 'your music.mp3' : 'the built-in loop'}.</p></div></details><script>new EventSource('/changes').onmessage=()=>{sessionStorage.petalAt=scrollY;location.reload()}</script>\n`;

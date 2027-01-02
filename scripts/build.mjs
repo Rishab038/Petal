@@ -16,7 +16,7 @@ try {
   console.log(`\n  Done: ${path.relative(process.cwd(), path.join(out, 'index.html'))} (${(page.bytes / 1048576).toFixed(1)} MB)\n`);
   console.log(`  Music: ${page.ownMusic ? 'your media/music.mp3' : 'the built-in loop (add media/music.mp3 to use your own)'}`);
   console.log(`  Ping: ${data.ping ? new URL(data.ping).hostname : 'none, so you won’t be told when she opens it or says yes'}`);
-  if (!data.lock.hint) console.log('  Hint: none. lock.hint is shown after the second wrong answer.');
+  if (data.lock.any) console.log('  Any answer opens the envelope, so anyone who has the link can read the letter.'); else if (!data.lock.hint) console.log('  Hint: none. lock.hint is shown after the second wrong answer.');
   if (!await stillsMatch(data.look)) console.log('  The still pictures (only for phones without 3D) show the default figures. Run “npm run stills” to redraw them with your look.');
   console.log('\n  Put the dist folder online over https, then open your link with ?test at the end to try it.\n');
 } catch (e) {

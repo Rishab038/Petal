@@ -40,7 +40,8 @@ async function ping(event, message) {
 /* the lock */
 async function tryAnswer(guess) {
   const word = normal(guess), c = window.crypto?.subtle;
-  if (!c) { if (__PREVIEW__ && G.preview?.answers.includes(word)) return 'preview'; if (__PREVIEW__) return null; throw new Error('insecure'); }
+  if (!c) { if (__PREVIEW__ && (G.lock.open || G.preview?.answers.includes(word))) return 'preview'; if (__PREVIEW__) return null; throw new Error('insecure'); }
+  if (G.lock.open) return unpack(G.lock.open);
   const base = await c.importKey('raw', new TextEncoder().encode(word), 'PBKDF2', false, ['deriveKey']);
   const wrap = await c.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: unpack(G.lock.salt), iterations: G.lock.rounds }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   for (const k of G.lock.keys) { try { return new Uint8Array(await c.decrypt({ name: 'AES-GCM', iv: unpack(k.iv) }, wrap, unpack(k.key))); } catch { /* not this one */ } }
@@ -68,7 +69,7 @@ function fit() { // keep everything above the phone keyboard
   const ew = Math.round(Math.max(70, Math.min(w * 0.86, 410, (h - asked - gap - (h < 470 ? 16 : Math.max(70, h * 0.15))) * 34 / 23))), eh = ew * 23 / 34, y = Math.max(h < 470 ? 6 : 24, (h - asked - gap - eh) * 0.5);
   for (const [k, n] of [['--vh', h], ['--vt', top], ['--ew', ew], ['--back-top', Math.round(y)], ['--ask-top', Math.round(y + eh + gap)]]) root.style.setProperty(k, `${n}px`);
 }
-function fitName() { const b = $('.to > b'); b.style.setProperty('--name', '5.8em'); const room = b.parentNode.clientWidth, wide = b.offsetWidth; const size = Math.min(5.8, Math.max(2.2, 5.8 * room / wide)); b.style.setProperty('--name', `${size.toFixed(2)}em`); b.parentNode.style.top = `${(9.3 + (5.8 - size) * 0.72).toFixed(2)}em`; } // a long name is smaller and sits below the postmark
+function fitName() { const b = $('.to > b'); b.style.setProperty('--name', '5.8em'); const room = b.parentNode.clientWidth, wide = b.offsetWidth; const size = Math.min(5.8, Math.max(2.2, 5.8 * room / wide)); b.style.setProperty('--name', `${size.toFixed(2)}em`); const under = Math.min(1, Math.max(0, (Math.min(1, wide / room) - 0.5) / 0.3)); b.parentNode.style.top = `${(9.3 + (5.8 - size) * 0.72 + under * 1.9).toFixed(2)}em`; } // a long name is smaller, and keeps clear of the postmark and the stamp
 window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit); addEventListener('resize', fit);
 
 const frames = (ms, draw) => new Promise((done) => { const t0 = performance.now(), go = (t) => { const k = Math.min(1, Math.max(0, (t - t0) / ms)); draw(k); k < 1 ? requestAnimationFrame(go) : done(); }; requestAnimationFrame(go); });
@@ -89,14 +90,14 @@ start.addEventListener('click', async () => {
     });
     back.style.transform = '';
   }
-  start.hidden = true; form.inert = false; gate.classList.add('asking');
+  start.hidden = true; form.inert = false; gate.classList.add('asking'); $('.drift').classList.add('aside');
   if (matchMedia('(hover: hover)').matches) input.focus({ preventScroll: true });
 });
 
 const say = (t) => { says.textContent = t; };
 form.addEventListener('submit', async (e) => {
   e.preventDefault(); if (busy) return;
-  if (!normal(input.value)) { say('Type your answer first.'); input.focus(); return; }
+  if (!(G.lock.open ? input.value.trim() : normal(input.value))) { say('Type your answer first.'); input.focus(); return; }
   busy = true; send.setAttribute('aria-busy', 'true'); let key;
   try { key = await tryAnswer(input.value); } catch { say('This page only opens from its https link.'); busy = false; send.removeAttribute('aria-busy'); return; }
   if (!key) {

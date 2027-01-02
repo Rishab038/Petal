@@ -99,7 +99,7 @@ export function buildRoom(data, petal) {
   });
   const up = () => { if (!down) return; const { travel, all } = down; down = null; globe?.drag(0); if (travel > 34) shake(0.85); else if (all < 9) { rock(); if (started && !cooling && phase === 'shake') help.classList.add('in'); } }; show.addEventListener('pointerup', up); show.addEventListener('pointercancel', () => { down = null; globe?.drag(0); });
   document.addEventListener('keydown', (e) => {
-    if (!seen || phase !== 'shake' || e.altKey || e.ctrlKey || e.metaKey || (e.target.closest?.('button, a, input') && e.key === ' ')) return;
+    if (!seen || phase !== 'shake' || e.altKey || e.ctrlKey || e.metaKey || (e.key === ' ' && e.target.closest?.('button, a, input') && !e.target.closest('#letter'))) return;
     if (e.key === ' ' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); globe?.drag(e.key === 'ArrowLeft' ? -0.5 : 0.5); later(0.12, () => globe?.drag(0)); shake(1); }
   });
 

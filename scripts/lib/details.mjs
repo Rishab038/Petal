@@ -45,9 +45,10 @@ export async function check(raw, media, sampleDir) {
   d.lock ||= {}; d.ticket ||= {}; d.look ||= {}; d.days = Array.isArray(d.days) ? d.days : []; d.letter = Array.isArray(d.letter) ? d.letter : [];
   text(d, 'her', 'her', 'Meera'); text(d, 'him', 'him', 'Rishab');
   text(d.lock, 'question', 'lock.question', 'What’s the exact café we went to first?'); text(d.lock, 'hint', 'lock.hint', '', true);
-  const answers = Array.isArray(d.lock.answers) ? d.lock.answers : [d.lock.answers];
+  d.lock.any = typeof d.lock.answers === 'string' && d.lock.answers.trim().toLowerCase() === 'any'; // a question without one right answer
+  const answers = d.lock.any ? [] : Array.isArray(d.lock.answers) ? d.lock.answers : [d.lock.answers];
   d.lock.answers = answers.filter((a, i) => { if (todo(a) || blank(a)) { need(`lock.answers[${i}]`, todo(a) ? 'is still TODO.' : 'is empty.'); return false; } if (!normal(a)) { need(`lock.answers[${i}]`, 'has no letters or numbers in it.'); return false; } return true; });
-  if (!answers.length) need('lock.answers', 'needs at least one answer.'); if (!d.lock.answers.length) { d.lock.answers = ['The Paper Crane Café']; samples.push('lock.answers'); }
+  if (!answers.length && !d.lock.any) need('lock.answers', 'needs at least one answer.'); if (!d.lock.answers.length && !d.lock.any) { d.lock.answers = ['The Paper Crane Café']; samples.push('lock.answers'); }
   if (!d.letter.length) { need('letter', 'needs at least one paragraph.'); d.letter = ['Your letter goes here.']; samples.push('letter.0'); } d.letter.forEach((_, i) => text(d.letter, i, `letter[${i}]`, 'This card is waiting for your words.'));
   text(d, 'question', 'question', 'Will you be my girlfriend?');
 

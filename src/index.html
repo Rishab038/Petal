@@ -41,7 +41,7 @@
       <div class="seal"><img class="half a" data-art="seal" alt=""><img class="half b" data-art="seal" alt=""></div>
     </div>
     <form id="ask" inert autocomplete="off" novalidate>
-      <p class="only">Only you would know this</p>
+      <p class="only">{{only}}</p>
       <label for="guess"{{sampleAsk}}>{{ask}}</label>
       <div class="slip"><input id="guess" name="guess" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="says"><button id="send" class="leaf" type="submit">Open it</button></div>
       <p id="says" role="status" aria-live="polite"></p>

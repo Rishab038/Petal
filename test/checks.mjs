@@ -44,7 +44,7 @@ export async function refuses() {
   const cases = {
     'nothing wrong': [() => {}, null], 'ping uses ntfy.sh': [(d) => { d.ping = 'https://ntfy.sh/x'; }, 'ping uses ntfy.sh'], 'ping http': [(d) => { d.ping = 'http://a.example/x'; }, 'ping isn’t a full'], 'no photos': [(d) => { d.days = []; }, null], 'two photos': [(d) => { d.days.pop(); }, 'days has 2 photos'], 'six photos': [(d) => { d.days.push(...d.days); }, 'days has 6 photos'],
     'odd date': [(d) => { d.days[1].date = '14/3/2026'; }, 'days[1].date is “14/3/2026”'], 'no such day': [(d) => { d.days[1].date = '2026-02-30'; }, 'days[1].date'], 'future photo': [(d) => { d.days[2].date = '2099-01-01'; }, 'in the future'], 'past date': [(d) => { d.ticket.date = '2020-01-01'; }, 'ticket.date (2020-01-01) has already passed'], 'odd time': [(d) => { d.ticket.time = '7pm'; }, 'ticket.time'],
-    'missing photo': [(d) => { d.days[0].photo = 'nope.jpg'; }, 'days[0].photo points to media/nope.jpg'], 'empty answer': [(d) => { d.lock.answers = ['the cafe', '!!']; }, 'lock.answers[1]'], 'local number': [(d) => { d.whatsapp = '098765 43210'; }, 'whatsapp'], 'hair': [(d) => { d.look.him.hair = 'braid'; }, 'look.him.hair'], 'colour': [(d) => { d.look.her.skin = 'brown'; }, 'look.her.skin'], 'other case': [(d) => { d.days[0].photo = '1.JPEG'; }, null],
+    'missing photo': [(d) => { d.days[0].photo = 'nope.jpg'; }, 'days[0].photo points to media/nope.jpg'], 'any answer': [(d) => { d.lock.answers = 'any'; }, null], 'the word any in a list': [(d) => { d.lock.answers = ['any']; }, null], 'no answer': [(d) => { d.lock.answers = []; }, 'lock.answers needs'], 'empty answer': [(d) => { d.lock.answers = ['the cafe', '!!']; }, 'lock.answers[1]'], 'local number': [(d) => { d.whatsapp = '098765 43210'; }, 'whatsapp'], 'hair': [(d) => { d.look.him.hair = 'braid'; }, 'look.him.hair'], 'colour': [(d) => { d.look.her.skin = 'brown'; }, 'look.her.skin'], 'other case': [(d) => { d.days[0].photo = '1.JPEG'; }, null],
   };
   for (const [name, [change, want]] of Object.entries(cases)) { const d = structuredClone(good); change(d); const { problems } = await check(d, media, path.join(ROOT, 'assets/samples')); if (want ? !problems.some((p) => p.includes(want)) : problems.length) bad.push(`${name}: got ${problems.join(' | ') || 'no problem'}`); }
   return bad;
@@ -80,6 +80,17 @@ export async function keyboard(browser, f) {
     await mkdir(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `keyboard-${w}x${h}.png`), clip: { x: 0, y: 0, width: w, height: h } }); await context.close();
   }
   s.close(); return bad;
+}
+
+/** A question without one right answer: whatever she types opens it, nothing doesn't. */
+export async function anything(browser, f) {
+  const bad = [], page0 = await html(f), s = site(path.join(f.dir, 'dist')), url = `http://localhost:${await listen(s)}/`, { page, context, logs } = await visit(browser, url, { size: [390, 664] });
+  for (const w of [...f.details.letter, f.details.ticket.place]) if (page0.includes(w)) bad.push(`readable in the source: “${w}”`);
+  await page.click('#start'); await page.waitForSelector('.asking'); await page.waitForTimeout(600); await shot(page, 'any-question'); if (await page.textContent('.only') !== 'Only you can answer this') bad.push('line above the question');
+  await page.fill('#guess', '   '); await page.click('#send'); if (await page.textContent('#says') !== 'Type your answer first.') bad.push('an empty answer isn’t stopped');
+  await page.fill('#guess', 'Your laugh 😂, and that you always listen'); await page.click('#send'); await page.waitForFunction(() => window.petalOpened).catch(() => bad.push('her answer doesn’t open it')); await page.evaluate(() => window.petalOpened?.()); await page.waitForSelector('.card .said.in').catch(() => bad.push('no letter'));
+  await page.reload(); await page.waitForFunction(() => !document.querySelector('#gate') && document.querySelector('.card .said.in')).catch(() => bad.push('locked again after a refresh'));
+  bad.push(...real(logs)); await context.close(); s.close(); return bad;
 }
 
 /** `f` must send its pings to `port`. */
@@ -137,7 +148,7 @@ export async function shaking(browser, f) {
   const bad = [], s = site(path.join(f.dir, 'dist')), url = `http://localhost:${await listen(s)}/`;
   const toGlobe = async (permission) => {
     const v = await visit(browser, null), { page } = v; await page.addInitScript((p) => { DeviceMotionEvent.requestPermission = async () => { window.asked = true; return p; }; }, permission); await page.goto(`${url}?still`); await unlock(page);
-    await page.evaluate(() => { const t = document.querySelector('.cards'); t.scrollTo({ left: t.scrollWidth, behavior: 'instant' }); }); await page.waitForFunction(() => !document.querySelector('#globe').hidden && document.querySelector('.stills'));
+    await page.evaluate(() => { const t = document.querySelector('.cards'); t.scrollTo({ left: t.scrollWidth, behavior: 'instant' }); }); await page.waitForFunction(() => !document.querySelector('#globe').hidden && document.querySelector('.stills')); await page.click('.turner .leaf'); await page.waitForTimeout(900);
     await page.evaluate(() => scrollTo({ top: document.querySelector('#globe').offsetTop, behavior: 'instant' })); await page.waitForFunction(() => window.petalStep(0).seen && document.querySelector('.tell').textContent); await page.waitForTimeout(1200); return v;
   };
   const step = (page, t) => page.evaluate((x) => window.petalStep(x), t), is = async (page, want, what) => { const g = (await step(page, 0)).stage; if (g !== want) bad.push(`${what}: stage ${g}, not ${want}`); }, how = (page) => page.textContent('.how');
@@ -150,7 +161,7 @@ export async function shaking(browser, f) {
     const cdp = await context.newCDPSession(page), t = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }); await t('touchStart', 90); for (let x = 105; x <= 300; x += 15) await t('touchMove', x); await t('touchEnd'); await step(page, 3); await is(page, 4, 'a swipe');
     bad.push(...real(logs)); await context.close();
   }
-  { const { page, context } = await toGlobe('denied'); await page.click('.byhand'); await page.waitForTimeout(100); if (await how(page) !== 'This phone won’t allow that. Swipe across the globe.' || await page.isVisible('.byhand')) bad.push(`after a no: ${await how(page)}`); await context.close(); }
+  { const { page, context } = await toGlobe('denied'); await page.keyboard.press('Space'); await step(page, 3); await is(page, 2, 'the space bar after “Go on”'); await page.click('.byhand'); await page.waitForTimeout(100); if (await how(page) !== 'This phone won’t allow that. Swipe across the globe.' || await page.isVisible('.byhand')) bad.push(`after a no: ${await how(page)}`); await context.close(); }
   s.close(); return bad;
 }
 

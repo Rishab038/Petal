@@ -54,7 +54,7 @@ If the file isn’t there yet, the first `npm run dev` makes a blank one.
 | Field | What goes there |
 | --- | --- |
 | `her`, `him` | First names, as she should read them. |
-| `lock.question`, `lock.answers` | The question and every answer you accept. Case, accents, spaces, punctuation and words like “the”, “our” or “café” don’t matter, so “Café Lumière” also accepts “lumiere”. Add other names she might use as extra answers. |
+| `lock.question`, `lock.answers` | The question and every answer you accept. Case, accents, spaces, punctuation and words like “the”, “our” or “café” don’t matter, so “Café Lumière” also accepts “lumiere”. Add other names she might use as extra answers. Write `"answers": "any"` for a question without one right answer, like “What’s one thing you like about me?”. Then whatever she types opens the envelope, see “What is private”. |
 | `lock.hint` | Optional. Shown after her second wrong try. Anyone can read it in the page’s source, so don’t give the answer away. |
 | `letter` | One text per card. Four short ones work best. |
 | `days` | Optional. Leave it as `[]` and the letter leads straight to the globe. Otherwise 3 to 5 photos, each like `{ "photo": "1.jpg", "date": "2026-03-14", "caption": "…" }`. `photo` is a file in `media/`, `date` is written `2026-03-14`, `caption` is yours. They are put in date order for you. Day 1 is the first photo’s date. |
@@ -116,6 +116,8 @@ Then, before you send it:
 The letter, photos, clips, captions, the ticket and the question are encrypted, and only a right answer opens them. Names, the question on the envelope, the hint, the ping link and the music are readable in the source. Search engines are asked to stay away.
 
 Someone who has the link could still try to guess the answer as often as they like. Pick one that only she would know.
+
+With `"answers": "any"` the lock is only for show: the key travels inside the page, so anyone who has the link can open the letter and the ticket.
 
 `details.json` and `media/` are **not** encrypted, which is why git ignores them. Don’t add them to a public repository. Making the repository private as well keeps the surprise.
 

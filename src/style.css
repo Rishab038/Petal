@@ -35,6 +35,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .drift img:nth-child(5) { left: 76%; width: 28px; animation-duration: 14s; animation-delay: -9s; }
 .drift img:nth-child(6) { left: 90%; width: 18px; animation-duration: 19s; animation-delay: -1s; }
 .drift img:nth-child(7) { left: 84%; width: 13px; animation-duration: 25s; animation-delay: -21s; opacity: .45; }
+.drift img { transition: opacity .6s; } .drift.aside img:nth-child(2), .drift.aside img:nth-child(3), .drift.aside img:nth-child(4), .drift.aside img:nth-child(5) { opacity: 0; } /* nothing drifts behind the question */
 @keyframes fall { 0% { transform: translate3d(0, -6vh, 0) rotate(0); } 25% { transform: translate3d(5vw, 24vh, 0) rotate(110deg); } 50% { transform: translate3d(-3vw, 54vh, 0) rotate(190deg); } 75% { transform: translate3d(5vw, 86vh, 0) rotate(310deg); } 100% { transform: translate3d(-2vw, 120vh, 0) rotate(420deg); } }
 
 .env { position: relative; display: block; width: var(--ew, 330px); font-size: calc(var(--ew, 330px) / 34); height: 23em; flex: none; }
